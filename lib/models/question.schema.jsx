@@ -28,6 +28,8 @@ const QuestionSchema = new mongoose.Schema(
       required: true,
     },
 
+    explaination: { type: String, default: null },
+
     imgUrl: {
       type: String,
       default: null,
