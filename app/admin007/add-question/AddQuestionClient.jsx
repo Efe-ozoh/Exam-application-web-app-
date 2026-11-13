@@ -10,7 +10,7 @@ import { postQuestions } from "@/lib/serverRequests";
     exam: "",
     subject: "",
     question: "",
-    options: { A: "", B: "", C: "", D: "" },
+    options: { A: "", B: "", C: "", D: "", E: "" },
     correctAnswer: "",
     year: "",
     imgUrl: "",
@@ -33,17 +33,32 @@ import { postQuestions } from "@/lib/serverRequests";
     e.preventDefault();
     setLoading(true);
 
-    if (!form.options[form.correctAnswer]) {
+    if (!requiredAnswers.every((letter) => form.options[letter]?.trim())) {
+      alert("Options A, B, C and D are required");
+      setLoading(false);
+      return;
+    }
+
+    if (!form.options[form.correctAnswer]?.trim()) {
       alert("Correct answer must match a filled option");
       setLoading(false);
       return;
     }
 
+    const payloadOptions = {
+      A: form.options.A.trim(),
+      B: form.options.B.trim(),
+      C: form.options.C.trim(),
+      D: form.options.D.trim(),
+    };
+
+    if (form.options.E?.trim()) payloadOptions.E = form.options.E.trim();
+
     const payload = {
       exam: form.exam,
       subject: form.subject.trim(),
       question: form.question.trim(),
-      options: form.options,
+      options: payloadOptions,
       answer: form.correctAnswer,
       year: form.year ? Number(form.year) : null,
       imgUrl: form.imgUrl || null,
@@ -60,7 +75,8 @@ import { postQuestions } from "@/lib/serverRequests";
     }
   };
 
-  const answers = ["A", "B", "C", "D"];
+  const requiredAnswers = ["A", "B", "C", "D"];
+  const answers = [...requiredAnswers, "E"];
   const exams = [
     "JAMB",
     "WAEC",
@@ -110,7 +126,7 @@ import { postQuestions } from "@/lib/serverRequests";
           required
         />
 
-        {answers.map((opt) => (
+        {requiredAnswers.map((opt) => (
           <input
             key={opt}
             className="w-full border p-3 rounded"
@@ -120,6 +136,13 @@ import { postQuestions } from "@/lib/serverRequests";
             required
           />
         ))}
+
+        <input
+          className="w-full border p-3 rounded"
+          placeholder="Option E (optional)"
+          value={form.options.E}
+          onChange={(e) => updateOption("E", e.target.value)}
+        />
 
         <select
           className="w-full border p-3 rounded"

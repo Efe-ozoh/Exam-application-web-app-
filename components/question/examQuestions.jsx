@@ -19,7 +19,20 @@ const ExamQuestion = ({
       </div>
 
       <div className="text-lg mb-6">
-        
+        {currentQuestion?.passage ? (
+          <section
+            aria-label="Reading passage"
+            className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4"
+          >
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Passage
+            </p>
+            <div className="whitespace-pre-line text-base leading-relaxed text-slate-800">
+              {currentQuestion.passage}
+            </div>
+          </section>
+        ) : null}
+
         <MathJax dynamic>
           {currentQuestion?.question}
         </MathJax>

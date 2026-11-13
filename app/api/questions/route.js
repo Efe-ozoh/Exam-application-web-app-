@@ -10,7 +10,8 @@ import {
   normalizeExamSubjects,
 } from "@/lib/practice/constants";
 
-const allowedAnswers = ["A", "B", "C", "D"];
+const REQUIRED_OPTION_LETTERS = ["A", "B", "C", "D"];
+const ALLOWED_ANSWERS = ["A", "B", "C", "D", "E"];
 
 export async function POST(req) {
   try {
@@ -37,6 +38,12 @@ export async function POST(req) {
     const { exam, year, subject, question, options, answer, imgUrl } = body;
     const normalizedOptions = options && typeof options === "object" ? options : {};
     const normalizedYear = year === "" || year === null || year === undefined ? null : Number(year);
+    const readOption = (letter) => {
+      const value =
+        normalizedOptions[letter] ?? normalizedOptions[letter.toLowerCase()];
+
+      return value === undefined || value === null ? "" : String(value).trim();
+    };
 
     if (!exam || !subject || !question) {
       return NextResponse.json(
@@ -45,16 +52,44 @@ export async function POST(req) {
       );
     }
 
-    if (!allowedAnswers.every((letter) => normalizedOptions[letter] && String(normalizedOptions[letter]).trim())) {
+    // A-D stay mandatory so every existing four-option question keeps
+    // validating exactly as before; E is only stored when it is provided.
+    if (!REQUIRED_OPTION_LETTERS.every((letter) => readOption(letter))) {
       return NextResponse.json(
         { success: false, message: "All four options are required" },
         { status: 400 }
       );
     }
 
-    if (!answer || !allowedAnswers.includes(answer)) {
+    const normalizedAnswer =
+      typeof answer === "string" ? answer.trim().toUpperCase() : "";
+
+    if (!ALLOWED_ANSWERS.includes(normalizedAnswer)) {
       return NextResponse.json(
-        { success: false, message: "Correct answer must be one of A, B, C, or D" },
+        {
+          success: false,
+          message: "Correct answer must be one of A, B, C, D, or E",
+        },
+        { status: 400 }
+      );
+    }
+
+    const storedOptions = {
+      A: readOption("A"),
+      B: readOption("B"),
+      C: readOption("C"),
+      D: readOption("D"),
+    };
+    const optionE = readOption("E");
+
+    if (optionE) storedOptions.E = optionE;
+
+    if (!storedOptions[normalizedAnswer]) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Correct answer must match a filled option",
+        },
         { status: 400 }
       );
     }
@@ -64,13 +99,8 @@ export async function POST(req) {
       subject: String(subject).trim(),
       year: normalizedYear,
       question: String(question).trim(),
-      options: {
-        A: String(normalizedOptions.A).trim(),
-        B: String(normalizedOptions.B).trim(),
-        C: String(normalizedOptions.C).trim(),
-        D: String(normalizedOptions.D).trim(),
-      },
-      answer: String(answer).toUpperCase(),
+      options: storedOptions,
+      answer: normalizedAnswer,
       imgUrl: imgUrl || null,
     });
 

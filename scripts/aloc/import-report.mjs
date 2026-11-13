@@ -1,0 +1,177 @@
+/**
+ * JSON import report for the standalone ALOC JAMB importer.
+ *
+ * The report is written to disk at the end of every run (including dry runs)
+ * so the result of an unattended import can be reviewed later.
+ */
+import { mkdir, rename, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
+
+export const REPORT_VERSION = 1;
+
+function bucketKey(subject, year) {
+  return `${subject}|${year}`;
+}
+
+export function createImportReport({
+  mode = "import",
+  options = {},
+  startedAt = new Date(),
+} = {}) {
+  const buckets = new Map();
+  const incompatible = [];
+  const unmappedSubjects = new Set();
+  const notes = [];
+
+  function ensureBucket({
+    subject,
+    alocSubject = null,
+    year,
+    target,
+    availableQuestions = null,
+  }) {
+    const key = bucketKey(subject, year);
+    let bucket = buckets.get(key);
+
+    if (!bucket) {
+      bucket = {
+        subject,
+        alocSubject,
+        year,
+        target,
+        availableQuestions,
+        imported: 0,
+        alreadyImported: 0,
+        skippedSeen: 0,
+        duplicates: 0,
+        incompatible: 0,
+        shortage: 0,
+        requests: 0,
+        credits: 0,
+        pages: 0,
+        status: "pending",
+      };
+      buckets.set(key, bucket);
+    }
+
+    return bucket;
+  }
+
+  function recordIncompatible(entry) {
+    const record = {
+      subject: entry.subject ?? null,
+      year: entry.year ?? null,
+      alocQuestionId: entry.alocQuestionId ?? null,
+      reason: entry.reason ?? "unknown",
+      detail: entry.detail ?? "",
+      recordedAt: new Date().toISOString(),
+    };
+
+    incompatible.push(record);
+
+    const bucket = buckets.get(bucketKey(record.subject, record.year));
+    if (bucket) bucket.incompatible += 1;
+
+    return record;
+  }
+
+  function recordUnmappedSubject(subject, alocSubject) {
+    unmappedSubjects.add(JSON.stringify({ subject, alocSubject }));
+  }
+
+  function addNote(message) {
+    notes.push(String(message));
+  }
+
+  function toJSON(extra = {}) {
+    const bucketList = [...buckets.values()].sort(
+      (a, b) => a.subject.localeCompare(b.subject) || a.year - b.year,
+    );
+
+    const totals = {
+      buckets: bucketList.length,
+      target: 0,
+      imported: 0,
+      alreadyImported: 0,
+      skippedSeen: 0,
+      duplicates: 0,
+      incompatible: 0,
+      shortage: 0,
+      requests: 0,
+      credits: 0,
+    };
+
+    for (const bucket of bucketList) {
+      totals.target += bucket.target;
+      totals.imported += bucket.imported;
+      totals.alreadyImported += bucket.alreadyImported;
+      totals.skippedSeen += bucket.skippedSeen;
+      totals.duplicates += bucket.duplicates;
+      totals.incompatible += bucket.incompatible;
+      totals.shortage += bucket.shortage;
+      totals.requests += bucket.requests;
+      totals.credits += bucket.credits;
+    }
+
+    return {
+      reportVersion: REPORT_VERSION,
+      mode,
+      startedAt: startedAt.toISOString(),
+      finishedAt: new Date().toISOString(),
+      options,
+      totals,
+      buckets: bucketList,
+      incompatibleQuestions: incompatible,
+      unmappedSubjects: [...unmappedSubjects].map((value) => JSON.parse(value)),
+      notes,
+      ...extra,
+    };
+  }
+
+  return {
+    ensureBucket,
+    recordIncompatible,
+    recordUnmappedSubject,
+    addNote,
+    toJSON,
+    getBucket(subject, year) {
+      return buckets.get(bucketKey(subject, year)) ?? null;
+    },
+  };
+}
+
+export function formatReportSummary(reportJson) {
+  const lines = [];
+  const { totals } = reportJson;
+
+  lines.push(
+    `${reportJson.mode === "dry-run" ? "Dry run estimate" : "Import result"}: ` +
+      `${totals.imported} imported, ${totals.alreadyImported} previously imported, ` +
+      `${totals.duplicates} duplicates, ${totals.skippedSeen} seen-but-skipped, ` +
+      `${totals.shortage} short of target`,
+  );
+
+  lines.push(
+    `Requests: ${totals.requests} (${totals.credits} L1 credits).`,
+  );
+
+  if (totals.incompatible > 0) {
+    lines.push(
+      `Incompatible questions kept out of MongoDB: ${totals.incompatible} (see incompatibleQuestions).`,
+    );
+  }
+
+  return lines.join("\n");
+}
+
+/** Writes the report atomically so an interrupted run never leaves JSON half-written. */
+export async function writeReport(reportJson, filePath) {
+  const target = filePath;
+  const temporary = `${target}.tmp`;
+
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(temporary, `${JSON.stringify(reportJson, null, 2)}\n`, "utf8");
+  await rename(temporary, target);
+
+  return target;
+}

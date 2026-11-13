@@ -1,11 +1,16 @@
+export const OPTION_LETTERS = ["A", "B", "C", "D", "E"] as const;
+
+export type OptionLetter = (typeof OPTION_LETTERS)[number];
+
 export type TrustedQuestion = {
   id: string;
   exam: string;
   year: number | null;
   subject: string;
   question: string;
-  options: Record<"A" | "B" | "C" | "D", string>;
-  answer: "A" | "B" | "C" | "D";
+  // A-D are always present; E only exists on five-option questions.
+  options: Partial<Record<OptionLetter, string>>;
+  answer: OptionLetter;
   imgUrl: string | null;
 };
 
@@ -41,7 +46,8 @@ export function buildQuestionExplanationInstruction(
   question: TrustedQuestion,
   selectedAnswer: string | null,
 ) {
-  const optionLines = (["A", "B", "C", "D"] as const)
+  const optionLines = [...OPTION_LETTERS]
+    .filter((letter) => Boolean(question.options[letter]))
     .map((letter) => `${letter}. ${question.options[letter]}`)
     .join("\n");
 

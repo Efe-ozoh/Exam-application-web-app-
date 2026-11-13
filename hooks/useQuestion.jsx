@@ -7,6 +7,27 @@ import { isFormalExamMode } from "@/lib/exam/constants";
 import { createClient } from "@/lib/supabase/client";
 import { calculateScore } from "@/utils/scoreCalculator";
 
+const OPTION_LETTERS = ["A", "B", "C", "D", "E"];
+
+/**
+ * Copies whichever options the stored question has, in letter order. A-D are
+ * always present; E is included only for five-option questions.
+ */
+const toCbtOptions = (options) => {
+  const source = options && typeof options === "object" ? options : {};
+  const result = {};
+
+  for (const letter of OPTION_LETTERS) {
+    const value = source[letter] ?? source[letter.toLowerCase()];
+
+    if (typeof value === "string" && value.trim()) {
+      result[letter] = value;
+    }
+  }
+
+  return result;
+};
+
 const useQuestion = ({
   examMode = "",
   examSessionId = null,
@@ -92,7 +113,15 @@ const useQuestion = ({
         const formatted = examQuestions.map((q) => ({
           id: q._id ? String(q._id) : null,
           question: q.question,
-          options: { A: q.options.A, B: q.options.B, C: q.options.C, D: q.options.D },
+          passage:
+            typeof q.passage === "string" && q.passage.trim()
+              ? q.passage
+              : null,
+          passageGroup:
+            typeof q.passageGroup === "string" && q.passageGroup.trim()
+              ? q.passageGroup
+              : null,
+          options: toCbtOptions(q.options),
           answer: q.answer?.toUpperCase() ?? null,
           subject: q.subject,
           exam: q.exam ?? "Unknown",

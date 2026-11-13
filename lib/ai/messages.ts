@@ -7,6 +7,8 @@ import {
 
 export type ChatRole = "user" | "assistant";
 
+const ANSWER_LETTERS = ["A", "B", "C", "D", "E"];
+
 export type ChatMessage = {
   role: ChatRole;
   content: string;
@@ -185,7 +187,7 @@ export function parseQuestionAiRequest(
   ) {
     return {
       ok: false,
-      message: "selectedAnswer must be A, B, C, or D.",
+      message: "selectedAnswer must be A, B, C, D, or E.",
     };
   }
 
@@ -193,8 +195,8 @@ export function parseQuestionAiRequest(
     const normalized = body.selectedAnswer.trim().toUpperCase();
 
     if (normalized) {
-      if (!["A", "B", "C", "D"].includes(normalized)) {
-        return { ok: false, message: "selectedAnswer must be A, B, C, or D." };
+      if (!ANSWER_LETTERS.includes(normalized)) {
+        return { ok: false, message: "selectedAnswer must be A, B, C, D, or E." };
       }
 
       selectedAnswer = normalized;

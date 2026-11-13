@@ -5,6 +5,7 @@ import { AiServiceError, generateTutorReply } from "@/lib/ai/gemini";
 import { parseQuestionAiRequest } from "@/lib/ai/messages";
 import {
   buildQuestionExplanationInstruction,
+  type OptionLetter,
   type TrustedQuestion,
 } from "@/lib/ai/prompts";
 import {
@@ -19,7 +20,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
-const ANSWERS = ["A", "B", "C", "D"] as const;
+const REQUIRED_ANSWERS = ["A", "B", "C", "D"] as const;
+const ANSWERS = ["A", "B", "C", "D", "E"] as const;
 
 function providerStatus(error: AiServiceError) {
   return error.kind === "config" ||
@@ -79,7 +81,7 @@ function toTrustedQuestion(question: Record<string, unknown>) {
     !questionText ||
     !exam ||
     !subject ||
-    !ANSWERS.every(
+    !REQUIRED_ANSWERS.every(
       (letter) =>
         typeof options[letter] === "string" &&
         String(options[letter]).trim(),
@@ -89,6 +91,19 @@ function toTrustedQuestion(question: Record<string, unknown>) {
     return null;
   }
 
+  const normalizedOptions: Partial<Record<OptionLetter, string>> = {
+    A: String(options.A).trim(),
+    B: String(options.B).trim(),
+    C: String(options.C).trim(),
+    D: String(options.D).trim(),
+  };
+  const optionE = typeof options.E === "string" ? options.E.trim() : "";
+
+  if (optionE) normalizedOptions.E = optionE;
+
+  // The stored answer must point at an option the question actually has.
+  if (!normalizedOptions[answer as OptionLetter]) return null;
+
   return {
     id: String(question._id ?? ""),
     exam,
@@ -97,12 +112,7 @@ function toTrustedQuestion(question: Record<string, unknown>) {
       : null,
     subject,
     question: questionText,
-    options: {
-      A: String(options.A).trim(),
-      B: String(options.B).trim(),
-      C: String(options.C).trim(),
-      D: String(options.D).trim(),
-    },
+    options: normalizedOptions,
     answer: answer as TrustedQuestion["answer"],
     imgUrl: typeof question.imgUrl === "string" ? question.imgUrl : null,
   } satisfies TrustedQuestion;

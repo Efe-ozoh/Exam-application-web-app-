@@ -11,7 +11,7 @@ import {
   sendQuestionExplanation,
 } from "@/lib/serverRequests/index";
 
-const OPTION_LETTERS = ["A", "B", "C", "D"];
+const OPTION_LETTERS = ["A", "B", "C", "D", "E"];
 
 export default function AskAi({ question, selectedAnswer }) {
   const [open, setOpen] = useState(false);
@@ -212,6 +212,17 @@ export default function AskAi({ question, selectedAnswer }) {
 
   if (!question) return null;
 
+  // Follow the question's own options so a fifth choice is shown when the
+  // stored question has one, while four-option questions render as before.
+  const optionLetters = (() => {
+    const letters = Object.keys(question.options ?? {})
+      .map((letter) => letter.toUpperCase())
+      .filter((letter) => OPTION_LETTERS.includes(letter))
+      .sort();
+
+    return letters.length > 0 ? letters : ["A", "B", "C", "D"];
+  })();
+
   const handleClose = () => {
     abortRef.current?.abort();
     usageAbortRef.current?.abort();
@@ -343,7 +354,7 @@ export default function AskAi({ question, selectedAnswer }) {
                 ) : null}
 
                 <ul className="mt-3 space-y-1.5">
-                  {OPTION_LETTERS.map((letter) => {
+                  {optionLetters.map((letter) => {
                     const isCorrect = letter === resolvedAnswer;
                     const isSelected = letter === selectedAnswer;
 

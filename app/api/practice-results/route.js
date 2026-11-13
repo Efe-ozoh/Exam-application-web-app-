@@ -21,7 +21,7 @@ const TABLE = "practice_results";
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const ALLOWED_ANSWERS = ["", "A", "B", "C", "D"];
+const ALLOWED_ANSWERS = ["", "A", "B", "C", "D", "E"];
 
 async function getCurrentUser() {
   const supabase = await createClient();
