@@ -42,7 +42,6 @@ export function createImportReport({
         availableQuestions,
         imported: 0,
         alreadyImported: 0,
-        skippedSeen: 0,
         duplicates: 0,
         incompatible: 0,
         shortage: 0,
@@ -50,6 +49,9 @@ export function createImportReport({
         credits: 0,
         pages: 0,
         status: "pending",
+        // Set when a subject/year is skipped, e.g. "year-not-available" or
+        // "404-no-questions". Null for buckets that were actually attempted.
+        skipReason: null,
       };
       buckets.set(key, bucket);
     }
@@ -93,24 +95,24 @@ export function createImportReport({
       target: 0,
       imported: 0,
       alreadyImported: 0,
-      skippedSeen: 0,
       duplicates: 0,
       incompatible: 0,
       shortage: 0,
       requests: 0,
       credits: 0,
+      skipped: 0,
     };
 
     for (const bucket of bucketList) {
       totals.target += bucket.target;
       totals.imported += bucket.imported;
       totals.alreadyImported += bucket.alreadyImported;
-      totals.skippedSeen += bucket.skippedSeen;
       totals.duplicates += bucket.duplicates;
       totals.incompatible += bucket.incompatible;
       totals.shortage += bucket.shortage;
       totals.requests += bucket.requests;
       totals.credits += bucket.credits;
+      if (bucket.status === "skipped") totals.skipped += 1;
     }
 
     return {
@@ -121,6 +123,13 @@ export function createImportReport({
       options,
       totals,
       buckets: bucketList,
+      skippedBuckets: bucketList
+        .filter((bucket) => bucket.status === "skipped")
+        .map((bucket) => ({
+          subject: bucket.subject,
+          year: bucket.year,
+          reason: bucket.skipReason ?? "unknown",
+        })),
       incompatibleQuestions: incompatible,
       unmappedSubjects: [...unmappedSubjects].map((value) => JSON.parse(value)),
       notes,
@@ -146,9 +155,9 @@ export function formatReportSummary(reportJson) {
 
   lines.push(
     `${reportJson.mode === "dry-run" ? "Dry run estimate" : "Import result"}: ` +
-      `${totals.imported} imported, ${totals.alreadyImported} previously imported, ` +
-      `${totals.duplicates} duplicates, ${totals.skippedSeen} seen-but-skipped, ` +
-      `${totals.shortage} short of target`,
+      `${totals.imported} imported, ${totals.duplicates} duplicates ` +
+      `(${totals.alreadyImported} already in MongoDB), ` +
+      `${totals.incompatible} incompatible, ${totals.shortage} short of target`,
   );
 
   lines.push(
@@ -158,6 +167,12 @@ export function formatReportSummary(reportJson) {
   if (totals.incompatible > 0) {
     lines.push(
       `Incompatible questions kept out of MongoDB: ${totals.incompatible} (see incompatibleQuestions).`,
+    );
+  }
+
+  if (totals.skipped > 0) {
+    lines.push(
+      `Skipped subject/years: ${totals.skipped} (see skippedBuckets for reasons).`,
     );
   }
 

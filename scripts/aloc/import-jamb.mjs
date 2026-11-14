@@ -36,6 +36,7 @@ import {
   createAlocClient,
   redactSecrets,
 } from "./aloc-client.mjs";
+import { isDuplicateCandidate } from "./dedupe.mjs";
 import {
   ALOC_EXAM_TYPE,
   APP_SUBJECTS,
@@ -260,6 +261,17 @@ function saveState(statePath, state) {
   renameSync(temporary, statePath);
 }
 
+/**
+ * ALOC answers 404 when a filtered selection has no questions, which happens
+ * for sparse subject/year pairs. That is a normal outcome, not a failure.
+ */
+function isNoQuestionsError(error) {
+  if (!error) return false;
+  if (error.status === 404) return true;
+
+  return /No questions found/i.test(String(error?.message ?? ""));
+}
+
 function jambYearCount(row) {
   const breakdown = row?.breakdown;
 
@@ -432,6 +444,7 @@ function printTable(buckets) {
     { key: "shortage", label: "Short", width: 6 },
     { key: "requests", label: "Req", width: 5 },
     { key: "credits", label: "Cr", width: 4 },
+    { key: "status", label: "Status", width: 20 },
   ];
 
   const header = columns
@@ -443,6 +456,11 @@ function printTable(buckets) {
   for (const bucket of buckets) {
     const line = columns
       .map((column) => {
+        if (column.key === "status") {
+          const label = bucket.skipReason ?? bucket.status ?? "";
+          return String(label).padEnd(column.width);
+        }
+
         const value = bucket[column.key] ?? 0;
         return String(value).padEnd(column.width);
       })
@@ -483,6 +501,16 @@ async function importBucket({
     return bucket;
   }
 
+  // Discovery already listed this subject's JAMB years. Skipping here means a
+  // year the subject does not offer costs no request and no credit.
+  if (job.yearAvailable === false) {
+    bucket.status = "skipped";
+    bucket.skipReason = "year-not-available";
+    bucket.shortage = Math.max(0, target - alreadyImported);
+    log.warn(`${subject} ${year}: year not available on ALOC, skipping`);
+    return bucket;
+  }
+
   const importedIds = new Set(
     await Question.find({
       exam: TARGET_EXAM,
@@ -512,13 +540,40 @@ async function importBucket({
     }
 
     const before = client.getStats();
-    const page = await client.listQuestions({
-      subject: alocSubject,
-      year,
-      examType: ALOC_EXAM_TYPE,
-      cursor,
-      limit: ALOC_PAGE_SIZE,
-    });
+    let page;
+
+    try {
+      page = await client.listQuestions({
+        subject: alocSubject,
+        year,
+        examType: ALOC_EXAM_TYPE,
+        cursor,
+        limit: ALOC_PAGE_SIZE,
+      });
+    } catch (error) {
+      // The request was still made (and billed if ALOC charged it), so the
+      // attempt is counted before deciding how to handle the failure.
+      const failedStats = client.getStats();
+      bucket.requests += failedStats.questionRequests - before.questionRequests;
+      bucket.credits += failedStats.creditsUsed - before.creditsUsed;
+
+      if (!isNoQuestionsError(error)) throw error;
+
+      if (importedThisRun > 0) {
+        log.warn(
+          `${subject} ${year}: no more questions on ALOC after ${importedThisRun} import(s).`,
+        );
+        hasMore = false;
+        break;
+      }
+
+      bucket.status = "skipped";
+      bucket.skipReason = "404-no-questions";
+      bucket.shortage = Math.max(0, target - alreadyImported);
+      log.warn(`${subject} ${year}: no questions on ALOC, skipping`);
+      return bucket;
+    }
+
     const after = client.getStats();
 
     bucket.requests += after.questionRequests - before.questionRequests;
@@ -536,6 +591,12 @@ async function importBucket({
     // Never queue more questions than the bucket still needs, so a full page
     // cannot overshoot the per-subject/year target.
     const capacity = remaining - importedThisRun;
+    // Per-page snapshots, so the page log and the bucket totals always agree.
+    const pageStart = {
+      imported: importedThisRun,
+      duplicates: bucket.duplicates,
+      incompatible: bucket.incompatible,
+    };
 
     for (const raw of page.questions) {
       if (importedThisRun + operations.length >= remaining) break;
@@ -555,14 +616,19 @@ async function importBucket({
 
       const doc = normalized.doc;
 
-      if (importedIds.has(doc.alocQuestionId)) {
-        bucket.skippedSeen += 1;
-        continue;
-      }
-
       const fingerprint = questionFingerprint(doc.question, doc.passage);
+      // Existing ALOC ids, matching question text and repeats inside the same
+      // page are all duplicates: one candidate, one increment.
+      const duplicate =
+        batchFingerprints.has(fingerprint) ||
+        isDuplicateCandidate({
+          alocQuestionId: doc.alocQuestionId,
+          fingerprint,
+          importedIds,
+          knownFingerprints: knownTexts,
+        });
 
-      if (knownTexts.has(fingerprint) || batchFingerprints.has(fingerprint)) {
+      if (duplicate) {
         bucket.duplicates += 1;
         continue;
       }
@@ -630,9 +696,13 @@ async function importBucket({
     };
     saveState(statePath, state);
 
+    const pageNew = importedThisRun - pageStart.imported;
+    const pageDuplicates = bucket.duplicates - pageStart.duplicates;
+    const pageIncompatible = bucket.incompatible - pageStart.incompatible;
+
     log.info(
-      `${subject} ${year}: page ${bucket.pages} → ${importedThisRun} new, ` +
-        `${bucket.duplicates} duplicate, ${bucket.incompatible} skipped ` +
+      `${subject} ${year}: page ${bucket.pages} → ${pageNew} new, ` +
+        `${pageDuplicates} duplicate, ${pageIncompatible} incompatible ` +
         `(${alreadyImported + importedThisRun}/${target}) | ` +
         `${bucket.credits} credit(s), ${after.creditsRemaining ?? "?"} remaining`,
     );
@@ -893,6 +963,9 @@ async function main() {
           year,
           target,
           available: byYear.get(year) ?? 0,
+          // The year catalog is authoritative: absent means ALOC has no JAMB
+          // questions for that subject/year, so no request should be spent.
+          yearAvailable: byYear.has(year),
           existingImported: existing.imported.get(key) ?? 0,
         });
       }
@@ -927,8 +1000,15 @@ async function main() {
         bucket.requests = requests;
         bucket.credits = requests * CREDITS_PER_QUESTION_REQUEST;
         bucket.shortage = Math.max(0, remaining - job.available);
+        bucket.skipReason = job.available === 0 ? "year-not-available" : null;
         bucket.status =
-          remaining === 0 ? "already_satisfied" : job.available === 0 ? "no_data" : bucket.shortage > 0 ? "shortage" : "ready";
+          remaining === 0
+            ? "already_satisfied"
+            : job.available === 0
+              ? "skipped"
+              : bucket.shortage > 0
+                ? "shortage"
+                : "ready";
       }
 
       const discoveryRequests = 1 + selected.length;
@@ -971,6 +1051,7 @@ async function main() {
       ? resolve(process.cwd(), args.state)
       : DEFAULT_STATE_PATH;
     const state = loadState(statePath);
+    let aborted = false;
 
     for (const job of jobs) {
       if (interrupt.requested) break;
@@ -987,10 +1068,24 @@ async function main() {
           interrupt,
         });
       } catch (error) {
+        // Anything that is not a "no questions" 404 is a real failure: stop
+        // the run and surface it through a non-zero exit code.
         log.error(
           `${job.subject} ${job.year}: import aborted — ${error?.message ?? error}`,
         );
         report.addNote(`${job.subject} ${job.year}: ${error?.message ?? error}`);
+
+        const failedBucket = report.getBucket(job.subject, job.year);
+        if (failedBucket) {
+          failedBucket.status = "failed";
+          failedBucket.skipReason = "api-error";
+          failedBucket.shortage = Math.max(
+            0,
+            job.target - failedBucket.alreadyImported,
+          );
+        }
+
+        aborted = true;
         break;
       }
     }
@@ -1011,6 +1106,11 @@ async function main() {
     if (interrupt.requested) {
       log.warn("Import interrupted. Re-run the same command to resume.");
       return 130;
+    }
+
+    if (aborted) {
+      log.error("Import stopped after an unexpected error. See the report notes.");
+      return 1;
     }
 
     return 0;
