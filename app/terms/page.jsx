@@ -38,8 +38,8 @@ export default function Terms() {
   return (
     <>
       <Head>
-        <title>Terms of Service - Eduliver</title>
-        <meta name="description" content="Terms of Service for Eduliver.com" />
+        <title>Terms of Service - Tutorial Bot</title>
+        <meta name="description" content="Terms of Service for Tutorial Bot" />
       </Head>
 
       <div className="flex flex-col lg:flex-row max-w-6xl mx-auto px-4 py-12 gap-8">
@@ -64,21 +64,21 @@ export default function Terms() {
 
         {/* Main Content */}
         <main className="lg:w-3/4">
-          <h1 className="text-3xl font-bold mb-6 text-center text-blue-600">Eduliver.com Terms of Service</h1>
+          <h1 className="text-3xl font-bold mb-6 text-center text-blue-600">Tutorial Bot Terms of Service</h1>
 
           {/* Section 1 */}
           <section id="introduction" className="mb-8">
             <h2 className="text-2xl font-semibold mb-2 text-blue-600">1. Introduction</h2>
             <p>
-              Welcome to <strong>Eduliver.com</strong>. By using our website, you agree to follow these Terms of Service. 
-              These rules are designed to protect both you and Eduliver while ensuring a safe, fair, and effective learning experience.
+              Welcome to <strong>Tutorial Bot</strong>. By using our website, you agree to follow these Terms of Service. 
+              These rules are designed to protect both you and Tutorial Bot while ensuring a safe, fair, and effective learning experience.
             </p>
           </section>
 
           {/* Section 2 */}
           <section id="usage" className="mb-8">
             <h2 className="text-2xl font-semibold mb-2 text-blue-600">2. Using Our Website</h2>
-            <p>When using Eduliver.com, you agree to:</p>
+            <p>When using Tutorial Bot, you agree to:</p>
             <ul className="list-disc ml-6 mb-2">
               <li>Use the website for <strong>educational purposes only</strong>.</li>
               <li>Provide accurate information if you register an account or contact us.</li>
@@ -89,7 +89,7 @@ export default function Terms() {
             <ul className="list-disc ml-6">
               <li>Copy, sell, or distribute our content without permission.</li>
               <li>Use our website for commercial purposes without consent.</li>
-              <li>Engage in illegal activities while using Eduliver.com.</li>
+              <li>Engage in illegal activities while using Tutorial Bot.</li>
             </ul>
           </section>
 
@@ -107,7 +107,7 @@ export default function Terms() {
           <section id="intellectual-property" className="mb-8">
             <h2 className="text-2xl font-semibold mb-2 text-blue-700">4. Intellectual Property</h2>
             <p>
-              All content on Eduliver.com, including text, images, questions, and study materials, is <strong>protected by copyright and other intellectual property laws</strong>.
+              All content on Tutorial Bot, including text, images, questions, and study materials, is <strong>protected by copyright and other intellectual property laws</strong>.
             </p>
             <ul className="list-disc ml-6">
               <li>You may use content <strong>for personal educational purposes only</strong>.</li>
@@ -119,7 +119,7 @@ export default function Terms() {
           <section id="liability" className="mb-8">
             <h2 className="text-2xl font-semibold mb-2 text-blue-700">5. Limitation of Liability</h2>
             <p>
-              Eduliver.com provides educational content for learning purposes. We do <strong>not guarantee</strong> the accuracy or completeness of our materials. 
+              Tutorial Bot provides educational content for learning purposes. We do <strong>not guarantee</strong> the accuracy or completeness of our materials. 
               We are <strong>not liable for any direct or indirect damages</strong> arising from your use of the website, including lost results, mistakes, or technical issues.
             </p>
           </section>
@@ -127,7 +127,7 @@ export default function Terms() {
           {/* Section 6 */}
           <section id="privacy" className="mb-8">
             <h2 className="text-2xl font-semibold mb-2 text-blue-700">6. Privacy and Data</h2>
-            <p>Your use of Eduliver.com is also governed by our <strong>Privacy Policy</strong>. By using the website, you consent to how we collect, store, and use your data.</p>
+            <p>Your use of Tutorial Bot is also governed by our <strong>Privacy Policy</strong>. By using the website, you consent to how we collect, store, and use your data.</p>
           </section>
 
           {/* Section 7 */}
@@ -143,7 +143,7 @@ export default function Terms() {
           <section id="changes" className="mb-8">
             <h2 className="text-2xl font-semibold mb-2 text-blue-700">8. Changes to Terms</h2>
             <p>
-              Eduliver.com may update these Terms from time to time. Updates will be posted on this page with a new revision date. Continued use of the website after updates means you accept the revised Terms.
+              Tutorial Bot may update these Terms from time to time. Updates will be posted on this page with a new revision date. Continued use of the website after updates means you accept the revised Terms.
             </p>
             <p><strong>Last Updated:</strong> February 7, 2026</p>
           </section>

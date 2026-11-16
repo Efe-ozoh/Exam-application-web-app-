@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
 
-const STORAGE_KEY = "eduliver-theme";
+const STORAGE_KEY = "tutorialbot-theme";
 
 export default function ThemeToggle({ showLabel = false }) {
   const [isDark, setIsDark] = useState(false);

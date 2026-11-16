@@ -65,8 +65,8 @@ export default function Policy() {
   return (
     <>
       <Head>
-        <title>Policy - Eduliver</title>
-        <meta name="description" content="Privacy and policy page for Eduliver.com" />
+        <title>Policy - Tutorial Bot</title>
+        <meta name="description" content="Privacy and policy page for Tutorial Bot" />
         <style>{`
           html { scroll-behavior: smooth; }
         `}</style>
@@ -130,17 +130,17 @@ export default function Policy() {
         {/* Main Content Area */}
         <main className="lg:w-3/4 leading-relaxed text-gray-700">
           <header className="mb-12">
-            <h1 className="text-4xl font-extrabold mb-4 text-blue-700">Eduliver.com Policy</h1>
+            <h1 className="text-4xl font-extrabold mb-4 text-blue-700">Tutorial Bot Policy</h1>
             <p className="text-gray-500 italic">Last Updated: February 7, 2026</p>
           </header>
 
           <section id="introduction" className="mb-12 scroll-mt-24">
             <h2 className="text-2xl font-bold mb-4 text-blue-600">1. Introduction</h2>
             <p className="mb-4">
-              Welcome to <strong>Eduliver.com</strong>. Your trust and privacy are important to us. 
+              Welcome to <strong>Tutorial Bot</strong>. Your trust and privacy are important to us. 
               This policy page explains how we collect, use, and protect your information, as well as the rules for using our website. 
             </p>
-            <p>By accessing or using Eduliver.com, you agree to follow the terms outlined in this policy.</p>
+            <p>By accessing or using Tutorial Bot, you agree to follow the terms outlined in this policy.</p>
           </section>
 
           <section id="privacy" className="mb-12 scroll-mt-24">
@@ -162,7 +162,7 @@ export default function Policy() {
 
           <section id="terms" className="mb-12 scroll-mt-24">
             <h2 className="text-2xl font-bold mb-4 text-blue-700">3. Terms of Use</h2>
-            <p className="mb-4">By using Eduliver.com, you agree to comply with all applicable laws and regulations.</p>
+            <p className="mb-4">By using Tutorial Bot, you agree to comply with all applicable laws and regulations.</p>
             <div className="border-l-4 border-gray-200 pl-4 py-2 italic">
               "All content, including articles and images, is protected under copyright law. You may access content for personal educational purposes only."
             </div>
@@ -170,7 +170,7 @@ export default function Policy() {
 
           <section id="cookies" className="mb-12 scroll-mt-24">
             <h2 className="text-2xl font-bold mb-4 text-blue-700">4. Cookies and Tracking</h2>
-            <p>Eduliver.com uses cookies to remember preferences and analyze traffic. You can disable cookies in your browser settings, though some features may be limited.</p>
+            <p>Tutorial Bot uses cookies to remember preferences and analyze traffic. You can disable cookies in your browser settings, though some features may be limited.</p>
           </section>
 
           <section id="security" className="mb-12 scroll-mt-24">
@@ -180,7 +180,7 @@ export default function Policy() {
 
           <section id="third-party" className="mb-12 scroll-mt-24">
             <h2 className="text-2xl font-bold mb-4 text-blue-700">6. Third-Party Links</h2>
-            <p>We are not responsible for the privacy practices of external websites linked from Eduliver.com.</p>
+            <p>We are not responsible for the privacy practices of external websites linked from Tutorial Bot.</p>
           </section>
 
           <section id="liability" className="mb-12 scroll-mt-24">

@@ -18,7 +18,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Dashboard | Eduliver",
+  title: "Dashboard",
 };
 
 function getDisplayName(user) {

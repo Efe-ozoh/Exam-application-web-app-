@@ -14,6 +14,9 @@ const PUBLIC_PATHS = new Set([
   "/forgot-password",
   "/policy",
   "/terms",
+  // Served by the service worker when a navigation fails, and reachable
+  // directly by anyone whose session has expired.
+  "/offline",
   "/admin007",
   "/admin007/login",
   "/auth/callback",
@@ -23,7 +26,7 @@ const PUBLIC_PATHS = new Set([
 const AUTH_PATHS = new Set(["/login", "/signup"]);
 
 const STATIC_FILE_PATTERN =
-  /\.(?:avif|css|gif|ico|jpe?g|js|json|map|png|svg|txt|webp|woff2?|ttf|otf|xml)$/i;
+  /\.(?:avif|css|gif|ico|jpe?g|js|json|map|png|svg|txt|webmanifest|webp|woff2?|ttf|otf|xml)$/i;
 
 function copyResponseState(source: NextResponse, target: NextResponse) {
   source.cookies.getAll().forEach((cookie) => target.cookies.set(cookie));

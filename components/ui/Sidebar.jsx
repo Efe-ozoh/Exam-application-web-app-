@@ -35,19 +35,22 @@ export default function Sidebar() {
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            aria-label="Eduliver home"
-            className="flex shrink-0 items-center"
+            aria-label="Tutorial Bot home"
+            className="flex shrink-0 items-center gap-2"
           >
             {/* Direct <img> avoids depending on the image optimizer for the
                 brand mark, which must always be visible. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/assets/eduliver-logo.png"
-              alt="Eduliver logo"
+              src="/assets/tutorial-bot-logo.png"
+              alt="Tutorial Bot logo"
               width={48}
               height={48}
-              className="h-12 w-12 rounded-xl bg-[#ffffff] object-contain p-0.5"
+              className="h-12 w-12 rounded-xl object-contain"
             />
+            <span className="hidden text-lg font-bold text-blue-700 sm:inline">
+              Tutorial Bot
+            </span>
           </Link>
 
           {links.length > 0 && (

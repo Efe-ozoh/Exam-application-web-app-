@@ -35,7 +35,7 @@ const Sidedrawer = ({ open, user, isLoading, onClose }) => {
       }`}
     >
       <div className="flex items-center justify-between bg-blue-700 p-5 text-white">
-        <span className="text-2xl font-bold">Eduliver</span>
+        <span className="text-2xl font-bold">Tutorial Bot</span>
         <button
           type="button"
           onClick={handleNavigate}

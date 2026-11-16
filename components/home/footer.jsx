@@ -35,7 +35,7 @@ const Footer = () => {
       <hr className="border-white mx-10" />
 
       <p className="text-center text-white py-4 text-sm">
-        ©{new Date().getFullYear()} Eduliver. All rights reserved.
+        ©{new Date().getFullYear()} Tutorial Bot. All rights reserved.
       </p>
     </footer>
   )

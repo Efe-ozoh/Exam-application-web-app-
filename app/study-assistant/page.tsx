@@ -9,9 +9,9 @@ import StudyAssistant from "./client/StudyAssistant";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "AI Study Assistant | Eduliver",
+  title: "AI Study Assistant",
   description:
-    "Ask academic questions and get patient, step-by-step explanations from the Eduliver AI Study Assistant.",
+    "Ask academic questions and get patient, step-by-step explanations from the Tutorial Bot AI Study Assistant.",
 };
 
 function AssistantNotice({

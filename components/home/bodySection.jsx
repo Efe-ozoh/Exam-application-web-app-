@@ -7,12 +7,12 @@ const BodySection = () => {
     <section className="px-4 sm:px-8 py-16">
         <div className="max-w-3xl mx-auto text-center">
           <h3 className="text-blue-700 text-lg sm:text-2xl font-bold mb-4">
-            Eduliver makes your exam preparation fun and exciting!
+            Tutorial Bot makes your exam preparation fun and exciting!
           </h3>
 
           <p className="text-gray-600 text-base sm:text-lg leading-relaxed text-justify">
             Practice real UTME mock exams for free, test your skills, and see how ready you are for the main exam.
-            Get instant feedback to help you improve fast. With NaijaPrep, studying feels less like stress and more like a game!
+            Get instant feedback to help you improve fast. With Tutorial Bot, studying feels less like stress and more like a game!
           </p>
         </div>
       </section>
