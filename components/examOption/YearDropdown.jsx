@@ -1,10 +1,14 @@
 import React, { useMemo } from "react";
 
+// UTME years students can practise: 2019 through the most recent exam.
+const EXAM_YEARS = Array.from(
+  { length: 2025 - 2019 + 1 },
+  (_, index) => 2025 - index,
+);
+
 export default function YearDropdown({ value, onChange}) {
 
-    const years = [2024];
- 
- 
+  const years = EXAM_YEARS;
 
   return (
     <div>
