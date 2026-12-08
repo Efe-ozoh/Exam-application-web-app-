@@ -9,41 +9,10 @@ import {
   isJambExamType,
   normalizeExamSubjects,
 } from "@/lib/practice/constants";
-import {
-  getQuestionQuota,
-  selectQuotaQuestions,
-} from "@/lib/practice/question-quota.mjs";
+import { fetchFixedCountQuestions } from "@/lib/practice/paper";
 
 const REQUIRED_OPTION_LETTERS = ["A", "B", "C", "D"];
 const ALLOWED_ANSWERS = ["A", "B", "C", "D", "E"];
-
-/**
- * Loads a fixed-size paper: each subject contributes exactly its quota
- * (English 60, every other subject 40). Extra questions for the chosen year
- * are trimmed, and a shortfall is completed from the same subject's other
- * years.
- */
-async function fetchFixedCountQuestions({ examType, year, subjects }) {
-  const paper = [];
-
-  for (const subject of subjects) {
-    const sameYear = await Question.find({ exam: examType, year, subject });
-
-    let otherYears = [];
-
-    if (sameYear.length < getQuestionQuota(subject)) {
-      otherYears = await Question.find({
-        exam: examType,
-        subject,
-        year: { $ne: year },
-      });
-    }
-
-    paper.push(...selectQuotaQuestions({ subject, year, sameYear, otherYears }));
-  }
-
-  return paper;
-}
 
 export async function POST(req) {
   try {

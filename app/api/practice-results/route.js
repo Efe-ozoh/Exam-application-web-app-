@@ -12,6 +12,10 @@ import {
   normalizeSubjectKey,
   toSupportedExamType,
 } from "@/lib/practice/constants";
+import {
+  fetchFixedCountQuestions,
+  getPaperQuestionIds,
+} from "@/lib/practice/paper";
 import { normalizeSubjectScores } from "@/lib/practice/results";
 import { calculateScore } from "@/utils/scoreCalculator";
 
@@ -203,6 +207,18 @@ export async function POST(request) {
 
     await connectDB();
 
+    // The paper a student is shown is the fixed-count selection (English 60,
+    // other subjects 40), which may also include questions from nearby years.
+    // Rebuilding it here keeps validation and the completeness check aligned
+    // with what was actually served.
+    const servedPaper = await fetchFixedCountQuestions({
+      examType,
+      year,
+      subjects: selectedSubjects,
+      projection: { _id: 1 },
+    });
+    const paperIds = getPaperQuestionIds(servedPaper);
+
     const questionIds = submittedAnswers.map((entry) => entry.questionId);
     const questionDocs = await Question.find({
       _id: { $in: questionIds },
@@ -253,11 +269,20 @@ export async function POST(request) {
         return badRequest("A question does not belong to this exam type.");
       }
 
-      if (Number(question.year) !== year) {
+      // A question either comes from the served paper (which may pull extra
+      // questions from nearby years to fill the quota) or from the requested
+      // year itself.
+      if (
+        !paperIds.has(questionId) &&
+        Number(question.year) !== year
+      ) {
         return badRequest("A question does not belong to this year.");
       }
 
-      if (!selectedSubjectKeys.has(normalizeSubjectKey(question.subject))) {
+      if (
+        !paperIds.has(questionId) &&
+        !selectedSubjectKeys.has(normalizeSubjectKey(question.subject))
+      ) {
         return badRequest("A question does not belong to the selected subjects.");
       }
 
@@ -269,16 +294,8 @@ export async function POST(request) {
     // question in the selected paper. Without this, a direct API call could
     // submit one answer, close the session, and unlock AI during an exam.
     if (examMode === EXAM_MODE_MOCK && examSessionId) {
-      const paperQuestions = await Question.find({
-        exam: examType,
-        year,
-        subject: { $in: selectedSubjects },
-      })
-        .select({ _id: 1 })
-        .lean();
-
-      const missingQuestion = paperQuestions.some(
-        (question) => !submittedIds.has(String(question._id).toLowerCase())
+      const missingQuestion = [...paperIds].some(
+        (questionId) => !submittedIds.has(questionId)
       );
 
       if (missingQuestion) {
