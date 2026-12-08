@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { buildExamResumePath } from "@/lib/exam/constants";
 import { getActiveExamSession } from "@/lib/exam/sessions";
 import { createClient } from "@/lib/supabase/server";
 import StudyAssistant from "./client/StudyAssistant";
@@ -17,9 +18,11 @@ export const metadata: Metadata = {
 function AssistantNotice({
   title,
   message,
+  action,
 }: {
   title: string;
   message: string;
+  action?: { href: string; label: string };
 }) {
   return (
     <main className="min-h-screen bg-blue-50 px-4 pb-16 pt-10 sm:px-6 lg:px-8">
@@ -43,9 +46,21 @@ function AssistantNotice({
         </div>
         <h1 className="mt-4 text-2xl font-bold text-slate-900">{title}</h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-600">{message}</p>
+        {action ? (
+          <Link
+            href={action.href}
+            className="mt-6 inline-flex items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+          >
+            {action.label}
+          </Link>
+        ) : null}
         <Link
           href="/dashboard"
-          className="mt-6 inline-flex items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+          className={`inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 ${
+            action
+              ? "mt-3 border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              : "mt-6 bg-blue-700 text-white hover:bg-blue-800"
+          }`}
         >
           Back to dashboard
         </Link>
@@ -83,7 +98,11 @@ export default async function StudyAssistantPage() {
     return (
       <AssistantNotice
         title="AI Study Assistant is locked"
-        message="You have an examination in progress. Finish and submit the examination first; the AI tutor will unlock as soon as your submission is saved."
+        message="You have an examination in progress. Resume it from your dashboard, then submit it to unlock the AI tutor."
+        action={{
+          href: buildExamResumePath(activeExam.session),
+          label: "Resume examination",
+        }}
       />
     );
   }

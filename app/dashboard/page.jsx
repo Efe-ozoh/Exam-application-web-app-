@@ -40,13 +40,13 @@ export default async function DashboardPage() {
     redirect("/login?next=/dashboard");
   }
 
-  let aiTutorLocked = false;
+  let activeExamSession = null;
 
   try {
     const activeExam = await getActiveExamSession(supabase, user.id);
 
     if (activeExam.ok) {
-      aiTutorLocked = Boolean(activeExam.session);
+      activeExamSession = activeExam.session;
     } else if (!activeExam.missingMigration) {
       console.error("Unable to load active exam status:", activeExam.message);
     }
@@ -197,7 +197,10 @@ export default async function DashboardPage() {
           />
         </section>
 
-        <AiTutorCard locked={aiTutorLocked} />
+        <AiTutorCard
+          locked={Boolean(activeExamSession)}
+          activeExamSession={activeExamSession}
+        />
 
         {loadError ? (
           <PracticeHistoryError />

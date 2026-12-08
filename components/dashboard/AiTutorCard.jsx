@@ -1,8 +1,36 @@
 import Link from "next/link";
 
+import { buildExamResumePath } from "@/lib/exam/constants";
+
 import { SparklesIcon } from "./DashboardIcons";
 
-export default function AiTutorCard({ locked = false }) {
+function sessionSummary(session) {
+  const parts = [session.examType];
+
+  if (session.year !== null && session.year !== undefined) {
+    parts.push(String(session.year));
+  }
+
+  if (session.mode) parts.push(session.mode);
+
+  const subjectCount = Array.isArray(session.subjects)
+    ? session.subjects.length
+    : 0;
+
+  if (subjectCount > 0) {
+    parts.push(`${subjectCount} subject${subjectCount === 1 ? "" : "s"}`);
+  }
+
+  return parts.filter(Boolean).join(" · ");
+}
+
+export default function AiTutorCard({ locked = false, activeExamSession = null }) {
+  const resumePath = activeExamSession
+    ? buildExamResumePath(activeExamSession)
+    : null;
+  const summary = activeExamSession
+    ? sessionSummary(activeExamSession)
+    : "";
   return (
     <section
       aria-labelledby="ai-tutor-heading"
@@ -31,13 +59,25 @@ export default function AiTutorCard({ locked = false }) {
                 className="mt-2 text-sm font-medium text-amber-700"
               >
                 Finish and submit your active examination to unlock the AI
-                tutor.
+                tutor. You can pick it up exactly where you left off.
+              </p>
+            ) : null}
+            {locked && summary ? (
+              <p className="mt-1 text-sm text-slate-500">
+                Examination in progress: {summary}
               </p>
             ) : null}
           </div>
         </div>
 
-        {locked ? (
+        {locked && resumePath ? (
+          <Link
+            href={resumePath}
+            className="inline-flex w-full shrink-0 items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 sm:w-auto"
+          >
+            Resume examination
+          </Link>
+        ) : locked ? (
           <span
             aria-disabled="true"
             className="inline-flex w-full shrink-0 cursor-not-allowed items-center justify-center rounded-xl border border-slate-200 bg-slate-100 px-5 py-3 text-sm font-semibold text-slate-500 sm:w-auto"

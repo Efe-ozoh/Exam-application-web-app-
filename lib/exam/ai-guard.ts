@@ -42,7 +42,7 @@ export async function getAiExamRestriction(
         success: false,
         code: EXAM_ACTIVE_CODE,
         message:
-          "AI help is locked while you have an examination in progress. Submit your examination to unlock it.",
+          "AI help is locked while you have an examination in progress. Resume and submit the examination from your dashboard to unlock it.",
       },
       { status: 403, headers: NO_STORE },
     );
