@@ -9,8 +9,8 @@ import { dirname } from "node:path";
 
 export const REPORT_VERSION = 1;
 
-function bucketKey(subject, year) {
-  return `${subject}|${year}`;
+function bucketKey(examType, subject, year) {
+  return `${examType ?? ""}|${subject}|${year}`;
 }
 
 export function createImportReport({
@@ -24,17 +24,19 @@ export function createImportReport({
   const notes = [];
 
   function ensureBucket({
+    examType = options.exam ?? null,
     subject,
     alocSubject = null,
     year,
     target,
     availableQuestions = null,
   }) {
-    const key = bucketKey(subject, year);
+    const key = bucketKey(examType, subject, year);
     let bucket = buckets.get(key);
 
     if (!bucket) {
       bucket = {
+        examType,
         subject,
         alocSubject,
         year,
@@ -61,6 +63,7 @@ export function createImportReport({
 
   function recordIncompatible(entry) {
     const record = {
+      examType: entry.examType ?? options.exam ?? null,
       subject: entry.subject ?? null,
       year: entry.year ?? null,
       alocQuestionId: entry.alocQuestionId ?? null,
@@ -71,7 +74,9 @@ export function createImportReport({
 
     incompatible.push(record);
 
-    const bucket = buckets.get(bucketKey(record.subject, record.year));
+    const bucket = buckets.get(
+      bucketKey(record.examType, record.subject, record.year),
+    );
     if (bucket) bucket.incompatible += 1;
 
     return record;
@@ -91,6 +96,7 @@ export function createImportReport({
     );
 
     const totals = {
+      exam: options.exam ?? null,
       buckets: bucketList.length,
       target: 0,
       imported: 0,
@@ -126,6 +132,7 @@ export function createImportReport({
       skippedBuckets: bucketList
         .filter((bucket) => bucket.status === "skipped")
         .map((bucket) => ({
+          examType: bucket.examType,
           subject: bucket.subject,
           year: bucket.year,
           reason: bucket.skipReason ?? "unknown",
@@ -143,8 +150,8 @@ export function createImportReport({
     recordUnmappedSubject,
     addNote,
     toJSON,
-    getBucket(subject, year) {
-      return buckets.get(bucketKey(subject, year)) ?? null;
+    getBucket(subject, year, examType = options.exam ?? null) {
+      return buckets.get(bucketKey(examType, subject, year)) ?? null;
     },
   };
 }
@@ -152,6 +159,10 @@ export function createImportReport({
 export function formatReportSummary(reportJson) {
   const lines = [];
   const { totals } = reportJson;
+
+  const examLabel = reportJson.totals?.exam ?? reportJson.options?.exam ?? null;
+
+  if (examLabel) lines.push(`Examination: ${examLabel}`);
 
   lines.push(
     `${reportJson.mode === "dry-run" ? "Dry run estimate" : "Import result"}: ` +

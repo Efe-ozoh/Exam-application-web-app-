@@ -9,6 +9,8 @@
  * ALOC's documented explanations (L3) are intentionally ignored.
  */
 
+import { DEFAULT_EXAM, EXAMS, buildAlocQuestionId } from "./exams.mjs";
+
 export const TARGET_EXAM = "JAMB";
 export const ALOC_EXAM_TYPE = "jamb";
 export const OPTION_LETTERS = ["A", "B", "C", "D", "E"];
@@ -117,9 +119,29 @@ export function normalizeQuestionText(value) {
     .trim();
 }
 
-/** Stable comparison key used to avoid duplicating hand-entered questions. */
-export function questionFingerprint(question, passage = null) {
-  return keyOf(`${question ?? ""} ${passage ?? ""}`);
+/**
+ * Stable comparison key used to avoid duplicating hand-entered questions.
+ * When `exam` is given it is part of the key, so the same text in JAMB and
+ * WAEC is two different questions.
+ */
+export function questionFingerprint(question, passage = null, exam = null) {
+  const key = keyOf(`${question ?? ""} ${passage ?? ""}`);
+  return exam ? `${keyOf(exam)}|${key}` : key;
+}
+
+/**
+ * Theory/essay rows cannot be represented by the objective CBT schema, so
+ * they are rejected instead of being stored with missing options.
+ */
+function isNonObjective(raw) {
+  const candidates = [raw.type, raw.questionType, raw.question_type];
+
+  for (const value of candidates) {
+    if (typeof value !== "string") continue;
+    if (/theory|essay|subjective|written|practical/i.test(value)) return true;
+  }
+
+  return false;
 }
 
 function toText(value) {
@@ -269,7 +291,7 @@ function extractImageUrl(raw) {
 
 /**
  * @param {object} raw ALOC question object.
- * @param {object} context `{ subject, year, alocSubject }` for the bucket.
+ * @param {object} context `{ subject, year, alocSubject, examKey }` for the bucket.
  * @returns {{status: "ready", doc: object} | {status: "incompatible", reason: string, detail: string, alocQuestionId: string|null}}
  */
 export function normalizeAlocQuestion(raw, context = {}) {
@@ -277,10 +299,27 @@ export function normalizeAlocQuestion(raw, context = {}) {
     return incompatible("invalid_payload", "Question is not an object");
   }
 
-  const alocQuestionId = toText(raw.id);
+  const examKey = EXAMS[context.examKey] ? context.examKey : DEFAULT_EXAM;
+  const exam = EXAMS[examKey];
+  const rawAlocQuestionId = toText(raw.id);
 
-  if (!alocQuestionId) {
+  if (!rawAlocQuestionId) {
     return incompatible("missing_id", "ALOC question has no id");
+  }
+
+  // `<exam>:<id>` for WAEC/NECO, the bare id for JAMB so existing records and
+  // their unique index stay valid.
+  const alocQuestionId = buildAlocQuestionId({
+    examKey,
+    alocQuestionId: rawAlocQuestionId,
+  });
+
+  if (isNonObjective(raw)) {
+    return incompatible(
+      "non_objective",
+      "Theory/essay question cannot be stored as an objective CBT question",
+      alocQuestionId,
+    );
   }
 
   const passage = extractPassage(raw);
@@ -367,7 +406,7 @@ export function normalizeAlocQuestion(raw, context = {}) {
     status: "ready",
     doc: {
       alocQuestionId,
-      exam: TARGET_EXAM,
+      exam: exam.appExam,
       year,
       subject: context.subject,
       question: questionText,
