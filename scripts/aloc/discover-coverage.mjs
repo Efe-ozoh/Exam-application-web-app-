@@ -15,6 +15,7 @@ import {
   createAlocClient,
   redactSecrets,
 } from "./aloc-client.mjs";
+import { loadEnvFiles } from "./env.mjs";
 import { SUPPORTED_EXAMS, resolveExam } from "./exams.mjs";
 import {
   availableYears,
@@ -126,6 +127,7 @@ async function main() {
     return 0;
   }
 
+  const envFiles = loadEnvFiles({ warn: (message) => console.error(message) });
   const apiKey = process.env.ALOC_API_KEY?.trim() || "";
 
   if (!apiKey) {
@@ -133,6 +135,10 @@ async function main() {
       "ALOC_API_KEY is not set. Add it to .env.local (never commit it) or export it in your shell.",
     );
     return 1;
+  }
+
+  if (envFiles.length > 0 && !args.json) {
+    console.log(`Loaded environment from ${envFiles.join(", ")}.`);
   }
 
   const client = createAlocClient({

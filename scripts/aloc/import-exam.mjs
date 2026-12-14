@@ -25,7 +25,6 @@
  *   - resumable: per exam state and report files, a cursor checkpointed after
  *     every page
  */
-import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -35,6 +34,7 @@ import {
   createAlocClient,
   redactSecrets,
 } from "./aloc-client.mjs";
+import { loadEnvFiles } from "./env.mjs";
 import {
   DEFAULT_EXAM,
   SUPPORTED_EXAMS,
@@ -196,31 +196,6 @@ function parseArgs(argv) {
   }
 
   return args;
-}
-
-function loadEnvFiles(log) {
-  const loaded = [];
-
-  for (const fileName of [".env.local", ".env"]) {
-    const filePath = resolve(process.cwd(), fileName);
-    if (!existsSync(filePath)) continue;
-
-    if (typeof process.loadEnvFile !== "function") {
-      log.warn(
-        `Found ${fileName} but this Node version cannot load it automatically. Run with: node --env-file=${fileName} scripts/aloc/import-exam.mjs`,
-      );
-      continue;
-    }
-
-    try {
-      process.loadEnvFile(filePath);
-      loaded.push(fileName);
-    } catch (error) {
-      log.warn(`Could not read ${fileName}: ${error?.message ?? error}`);
-    }
-  }
-
-  return loaded;
 }
 
 function readMongoConfig() {
