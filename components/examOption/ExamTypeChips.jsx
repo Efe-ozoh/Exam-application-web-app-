@@ -2,8 +2,12 @@ import React from "react";
 
 import { SUPPORTED_EXAM_TYPES } from "@/lib/practice/constants";
 
+const HIDDEN_EXAM_TYPES = ["WAEC", "NECO"];
+
 export default function ExamTypeChips({ value, onChange }) {
-  const examOptions = SUPPORTED_EXAM_TYPES;
+  const examOptions = SUPPORTED_EXAM_TYPES.filter(
+    (opt) => !HIDDEN_EXAM_TYPES.includes(opt)
+  );
   return (
     <div>
       <label className="block text-sm font-medium text-gray-700">Exam Type</label>
